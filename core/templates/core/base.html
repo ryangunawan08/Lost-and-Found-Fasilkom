@@ -87,7 +87,7 @@
                                 <a href="/admin/" class="text-xs font-semibold text-fasilkom-700 hover:underline">Admin</a>
                             {% endif %}
                             
-                            <form method="post" action="/admin/logout/" class="inline">
+                            <form method="post" action="{% url 'accounts:logout' %}" class="inline">
                                 {% csrf_token %}
                                 <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition">
                                     Keluar
@@ -96,7 +96,7 @@
                         </div>
                     {% else %}
                         
-                        <a href="/admin/login/?next={{ request.path }}" class="px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">
+                        <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">
                             Masuk
                         </a>
                     {% endif %}
@@ -122,12 +122,12 @@
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
                 {% if user.is_authenticated %}
                     <span class="text-xs font-semibold text-slate-600">Masuk sebagai {{ user.full_name|default:user.username }}</span>
-                    <form method="post" action="/admin/logout/">
+                    <form method="post" action="{% url 'accounts:logout' %}">
                         {% csrf_token %}
                         <button type="submit" class="text-xs font-semibold text-rose-600">Keluar</button>
                     </form>
                 {% else %}
-                    <a href="/admin/login/?next={{ request.path }}" class="w-full text-center px-3 py-2 rounded-lg text-sm font-semibold bg-slate-100 text-slate-800">Masuk</a>
+                    <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="w-full text-center px-3 py-2 rounded-lg text-sm font-semibold bg-slate-100 text-slate-800">Masuk</a>
                 {% endif %}
             </div>
         </div>
