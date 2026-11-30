@@ -38,6 +38,63 @@
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{% static 'core/css/style.css' %}">
     {% block extra_css %}{% endblock %}
+
+    <!-- Styling global untuk input form bawaan Django (login, register, profil) 
+        agar border terlihat di Tailwind -->
+    <style>
+        form input[type="text"],
+        form input[type="password"],
+        form input[type="email"],
+        form input[type="number"],
+        form input[type="date"],
+        form input[type="time"],
+        form input[type="tel"],
+        form input[type="url"],
+        form select,
+        form textarea {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            margin-top: 0.25rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.5rem;
+            background-color: #ffffff;
+            color: #0f172a;
+            box-sizing: border-box;
+        }
+
+        form input:focus,
+        form select:focus,
+        form textarea:focus {
+            outline: none;
+            border-color: #1e3a8a;
+            box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.2);
+        }
+
+        form p {
+            margin-bottom: 1rem;
+        }
+
+        form label {
+            display: block;
+            font-weight: 500;
+            color: #334155;
+        }
+
+        form .helptext {
+            display: block;
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-top: 0.25rem;
+        }
+
+        form ul.errorlist {
+            color: #dc2626;
+            font-size: 0.85rem;
+            margin-bottom: 0.25rem;
+            list-style: disc;
+            padding-left: 1.25rem;
+        }
+    </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
 

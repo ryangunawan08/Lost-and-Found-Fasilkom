@@ -10,7 +10,6 @@ class Item(models.Model):
 
     class Category(models.TextChoices):
         DOKUMEN = "DOKUMEN", "Dokumen / Identitas (KTP, KTM, SIM, dan sejenisnya)"
-        KUNCI_KENDARAAN = "KUNCI_KENDARAAN", "Kunci Kendaraan"
         ELEKTRONIK = "ELEKTRONIK", "Elektronik & Gadget"
         AKSESORIS = "AKSESORIS", "Aksesoris & Barang Pribadi (Dompet, Kunci, Kacamata)"
         ALAT_TULIS = "ALAT_TULIS", "Alat Tulis & Buku"
