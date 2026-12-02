@@ -7,6 +7,11 @@ from django.views.decorators.http import require_POST
 
 from .forms import ItemForm
 from .models import Item
+import logging
+from PIL import Image, UnidentifiedImageError
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+from .models import Item
 
 
 def home(request):
@@ -154,3 +159,93 @@ def item_toggle_status(request, pk):
 
     item.save(update_fields=["status", "updated_at"])
     return redirect("item_detail", pk=item.pk)
+
+
+logger = logging.getLogger(__name__)
+
+MAX_UPLOAD_SIZE = 5 * 1024 * 1024  # 5 MB
+ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/png", "image/webp"}
+
+
+@require_POST
+def analyze_item_image_view(request):
+    # 1. Cek autentikasi (kembalikan JSON 401, bukan redirect HTML)
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {"error": "Sesi habis. Silakan login terlebih dahulu."},
+            status=401,
+        )
+
+    # 2. Ambil file dari FormData (key "image")
+    image_file = request.FILES.get("image")
+    if not image_file:
+        return JsonResponse(
+            {"error": "File gambar tidak ditemukan."},
+            status=400,
+        )
+
+    # 3. Validasi ukuran & tipe MIME
+    if image_file.size > MAX_UPLOAD_SIZE:
+        return JsonResponse(
+            {"error": "Ukuran gambar maksimal 5 MB."},
+            status=400,
+        )
+
+    if image_file.content_type not in ALLOWED_CONTENT_TYPES:
+        return JsonResponse(
+            {"error": "Format gambar harus JPG, PNG, atau WEBP."},
+            status=400,
+        )
+
+    # 4. Validasi integritas gambar dengan Pillow
+    try:
+        img = Image.open(image_file)
+        img.verify()  # cek apakah corrupted tanpa membuka filenya
+        image_file.seek(0)
+    except (UnidentifiedImageError, Exception):
+        return JsonResponse(
+            {"error": "File gambar rusak atau tidak valid."},
+            status=400,
+        )
+
+    # 5. Panggil AI Vision Service
+    # 5. Panggil AI Vision Service milik Backend 1
+    try:
+        valid_categories = [c[0] for c in Item.Category.choices]
+
+        try:
+            from .services.vision_ai import analyze_item_image
+
+            result = analyze_item_image(image_file)
+        except ImportError:
+            # Fallback temporary selama core/services/vision_ai.py belum dibuat
+            fallback_cat = (
+                "BARANG_PRIBADI"
+                if "BARANG_PRIBADI" in valid_categories
+                else valid_categories[0]
+            )
+            result = {
+                "title": "Tumbler Hitam (Simulasi AI)",
+                "category": fallback_cat,
+                "description": "Botol minum warna hitam doff dengan tutup ulir.",
+            }
+
+        # Safety net: pastikan kategori selalu cocok dengan choices aktif di models.py
+        if result.get("category") not in valid_categories:
+            result["category"] = valid_categories[-1]
+
+        return JsonResponse(
+            {
+                "title": result.get("title", ""),
+                "category": result.get("category", ""),
+                "description": result.get("description", ""),
+            },
+            status=200,
+        )
+
+    except Exception as exc:
+        logger.exception("Gagal menganalisis gambar dengan AI: %s", exc)
+        return JsonResponse(
+            {"error": "Gagal menganalisis gambar otomatis. Silakan isi detail barang secara manual."},
+            status=502,
+        )
