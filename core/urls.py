@@ -10,5 +10,5 @@ urlpatterns = [
     path("items/<int:pk>/edit/", views.item_update, name="item_update"),
     path("items/<int:pk>/delete/", views.item_delete, name="item_delete"),
     path("items/<int:pk>/toggle-status/", views.item_toggle_status, name="item_toggle_status"),
-    path("analyze-image/", views.analyze_item_image_view, name="analyze_item_image"),
+    path("api/analyze-image/", views.analyze_item_image_view, name="analyze_item_image"),
 ]
