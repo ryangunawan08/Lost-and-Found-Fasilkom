@@ -61,7 +61,7 @@ def _sanitize(data: dict) -> dict:
     """Jaring pengaman: prompt bisa gagal, jadi kita bersihkan lagi hasilnya."""
     category = data.get("category")
     if category not in ALLOWED_CATEGORIES:
-        category = Item.Category.LAINNYA
+        category = Item.Category.LAINNYA.value
     title = LONG_NUMBER.sub("[disensor]", str(data.get("title", ""))).strip()[:150]
     description = LONG_NUMBER.sub("[disensor]", str(data.get("description", ""))).strip()
     return {"title": title, "category": category, "description": description}
