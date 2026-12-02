@@ -219,7 +219,7 @@ def analyze_item_image_view(request):
         except ImportError:
             result = None
         except VisionAIError as exc:
-            # Keep returning simulation JSON while Backend 1's _call_model() is still a stub
+            # Keep returning simulation JSON while _call_model() is still a stub
             if isinstance(exc.__cause__, NotImplementedError):
                 result = None
             else:
