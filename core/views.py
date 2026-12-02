@@ -209,16 +209,23 @@ def analyze_item_image_view(request):
         )
 
     # 5. Panggil AI Vision Service
-    # 5. Panggil AI Vision Service milik Backend 1
     try:
         valid_categories = [c[0] for c in Item.Category.choices]
 
         try:
-            from .services.vision_ai import analyze_item_image
+            from .services.vision_ai import VisionAIError, analyze_item_image
 
-            result = analyze_item_image(image_file)
+            result = analyze_item_image(image_file.read())
         except ImportError:
-            # Fallback temporary selama core/services/vision_ai.py belum dibuat
+            result = None
+        except VisionAIError as exc:
+            # Keep returning simulation JSON while Backend 1's _call_model() is still a stub
+            if isinstance(exc.__cause__, NotImplementedError):
+                result = None
+            else:
+                raise
+
+        if result is None:
             fallback_cat = (
                 "BARANG_PRIBADI"
                 if "BARANG_PRIBADI" in valid_categories
