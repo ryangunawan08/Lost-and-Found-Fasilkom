@@ -210,34 +210,13 @@ def analyze_item_image_view(request):
 
     # 5. Panggil AI Vision Service
     try:
-        valid_categories = [c[0] for c in Item.Category.choices]
+        from .services.vision_ai import VisionAIError, analyze_item_image
 
-        try:
-            from .services.vision_ai import VisionAIError, analyze_item_image
-
-            result = analyze_item_image(image_file.read())
-        except ImportError:
-            result = None
-        except VisionAIError as exc:
-            # Keep returning simulation JSON while _call_model() is still a stub
-            if isinstance(exc.__cause__, NotImplementedError):
-                result = None
-            else:
-                raise
-
-        if result is None:
-            fallback_cat = (
-                "BARANG_PRIBADI"
-                if "BARANG_PRIBADI" in valid_categories
-                else valid_categories[0]
-            )
-            result = {
-                "title": "Tumbler Hitam (Simulasi AI)",
-                "category": fallback_cat,
-                "description": "Botol minum warna hitam doff dengan tutup ulir.",
-            }
+        image_file.seek(0)
+        result = analyze_item_image(image_file.read())
 
         # Safety net: pastikan kategori selalu cocok dengan choices aktif di models.py
+        valid_categories = [c[0] for c in Item.Category.choices]
         if result.get("category") not in valid_categories:
             result["category"] = valid_categories[-1]
 
@@ -249,6 +228,9 @@ def analyze_item_image_view(request):
             },
             status=200,
         )
+
+    except VisionAIError as exc:
+        return JsonResponse({"error": str(exc)}, status=502)
 
     except Exception as exc:
         logger.exception("Gagal menganalisis gambar dengan AI: %s", exc)
