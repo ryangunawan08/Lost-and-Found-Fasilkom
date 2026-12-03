@@ -1,6 +1,8 @@
 import io
+import json
 import re
 
+from django.conf import settings
 from PIL import Image, ImageOps
 
 from core.models import Item
@@ -20,6 +22,8 @@ RESULT_SCHEMA = {
     "required": ["title", "category", "description"],
     "additionalProperties": False,
 }
+# Versi yang dikirim ke API (tanpa additionalProperties supaya aman di semua versi SDK)
+_API_SCHEMA = {k: v for k, v in RESULT_SCHEMA.items() if k != "additionalProperties"}
 
 SYSTEM_PROMPT = f"""Kamu membantu mengisi formulir laporan barang hilang/ditemukan di Fasilkom UI.
 Lihat foto barang, lalu isi tiga field dalam Bahasa Indonesia:
@@ -55,8 +59,44 @@ def compress_image(raw: bytes) -> tuple[bytes, str]:
 
 
 def _call_model(jpeg_bytes: bytes, media_type: str) -> dict:
-    """Panggilan ke provider AI. Diisi setelah provider dipilih."""
-    raise NotImplementedError("Provider belum dipilih")
+    """Kirim gambar ke Gemini dan kembalikan dict sesuai RESULT_SCHEMA."""
+    if not settings.VISION_API_KEY:
+        raise VisionAIError("Fitur AI belum dikonfigurasi.")
+
+    # Import di sini supaya aplikasi tetap jalan walau SDK belum terpasang
+    from google import genai
+    from google.genai import errors, types
+
+    client = genai.Client(
+        api_key=settings.VISION_API_KEY,
+        http_options=types.HttpOptions(timeout=20_000),  # milidetik
+    )
+    try:
+        response = client.models.generate_content(
+            model=settings.VISION_MODEL,
+            contents=[
+                types.Part.from_bytes(data=jpeg_bytes, mime_type=media_type),
+                "Analisis foto barang ini dan isi field sesuai instruksi.",
+            ],
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_PROMPT,
+                response_mime_type="application/json",
+                response_json_schema=_API_SCHEMA,
+                temperature=0.2,
+            ),
+        )
+    except errors.APIError as exc:
+        if getattr(exc, "code", None) == 429:
+            raise VisionAIError("Batas penggunaan AI tercapai, coba lagi sebentar.") from exc
+        raise VisionAIError("Layanan AI sedang bermasalah.") from exc
+
+    try:
+        data = json.loads(response.text)
+    except (TypeError, ValueError) as exc:
+        raise VisionAIError("Respons AI tidak valid.") from exc
+    if not isinstance(data, dict):
+        raise VisionAIError("Respons AI tidak valid.")
+    return data
 
 
 def _sanitize(data: dict) -> dict:

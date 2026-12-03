@@ -143,3 +143,4 @@ LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "accounts:login"
 # AI Vision (auto-fill detail barang)
 VISION_API_KEY = os.environ.get("VISION_API_KEY", "")
+VISION_MODEL = os.environ.get("VISION_MODEL", "gemini-3.5-flash-lite")
